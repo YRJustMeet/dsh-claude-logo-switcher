@@ -59,9 +59,18 @@ def build() -> Image.Image:
 
     # Restore full 812px tile scale from the trimmed bbox (fixes the "logo is slightly smaller" issue).
     body = sub.crop(box).resize((TILE, TILE), Image.Resampling.LANCZOS)
-    alpha_tile = Image.fromarray(np.uint8(mask) * 255).crop(box).resize((TILE, TILE), Image.Resampling.LANCZOS)
-    # 1.2px feather at 1024: hides staircase jaggies and brings back the fine edge glow.
-    alpha_tile = alpha_tile.filter(ImageFilter.GaussianBlur(1.2))
+
+    # Rebuild the alpha boundary analytically, not from the low-res screenshot mask.
+    # Measured silhouette fit: superellipse exponent n=4.5 (IoU 0.9898 vs the dark screenshot);
+    # supersampled 4x then downsampled so corners have no staircase jaggies.
+    ss = 4
+    W = TILE * ss
+    yy, xx = np.mgrid[0:W, 0:W].astype(np.float32)
+    c = (W - 1) / 2.0
+    ax = W / 2.0 - 1e-4
+    r = (np.abs((xx - c) / ax) ** 4.5 + np.abs((yy - c) / ax) ** 4.5) <= 1.0
+    alpha_tile = Image.fromarray(np.uint8(r) * 255).resize((TILE, TILE), Image.Resampling.LANCZOS)
+    alpha_tile = alpha_tile.filter(ImageFilter.GaussianBlur(0.6))
 
     tile = body.convert("RGBA")
     tile.putalpha(alpha_tile)

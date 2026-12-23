@@ -36,50 +36,30 @@ CROP = (193, 331, 401, 539)
 
 
 def build() -> Image.Image:
-    screenshot = Image.open(ASSETS / "claude-official-dark-dock.png").convert("RGB")
-    sub = screenshot.crop(CROP)
-    a = np.asarray(sub).astype(np.float32)
+    # Official Claude app icon from claude.com: /apple-touch-icon.png (orange field + cream star).
+    # The site's /icon.svg is the star vector; /apple-touch-icon.png is the official app-icon treatment.
+    src = Image.open(ASSETS / "claude-official-touch-current.png").convert("RGB")
+    src = src.resize((TILE, TILE), Image.Resampling.LANCZOS)
 
-    # Dock background is near black (brightest channel ~20); orange/white is 230-255.
-    # Use the brightest channel as a smooth alpha matte; the white star is therefore opaque.
-    mx = a.max(axis=2)
-    alpha = np.clip((mx - 26.0) / (170.0 - 26.0), 0.0, 1.0)
-
-    # The screenshot has 1-2 px of pale glass rim. Trim 2 source pixels from the mask,
-    # then crop to the resulting bounding box and scale BACK up to fill the standard
-    # 812px tile: no smaller-looking logo, and the pale outer fringe is gone.
-    mask = alpha > 0.5
-    for _ in range(2):
-        eroded = np.zeros_like(mask)
-        eroded[1:-1, 1:-1] = (mask[1:-1, 1:-1] & mask[:-2, 1:-1] &
-                               mask[2:, 1:-1] & mask[1:-1, :-2] & mask[1:-1, 2:])
-        mask = eroded
-    ys, xs = np.where(mask)
-    box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
-
-    # Restore full 812px tile scale from the trimmed bbox (fixes the "logo is slightly smaller" issue).
-    body = sub.crop(box).resize((TILE, TILE), Image.Resampling.LANCZOS)
-
-    # Rebuild the alpha boundary analytically, not from the low-res screenshot mask.
-    # Measured silhouette fit: superellipse exponent n=4.5 (IoU 0.9898 vs the dark screenshot);
-    # supersampled 4x then downsampled so corners have no staircase jaggies.
+    # Apple-style superellipse silhouette: 4x supersampled alpha mask, exponent 4.5 measured
+    # from the macOS Dock's actual Claude icon silhouette (IoU 0.9898), 0.6px feather for glow.
     ss = 4
     W = TILE * ss
     yy, xx = np.mgrid[0:W, 0:W].astype(np.float32)
     c = (W - 1) / 2.0
     ax = W / 2.0 - 1e-4
     r = (np.abs((xx - c) / ax) ** 4.5 + np.abs((yy - c) / ax) ** 4.5) <= 1.0
-    alpha_tile = Image.fromarray(np.uint8(r) * 255).resize((TILE, TILE), Image.Resampling.LANCZOS)
-    alpha_tile = alpha_tile.filter(ImageFilter.GaussianBlur(0.6))
+    mask = Image.fromarray(np.uint8(r) * 255).resize((TILE, TILE), Image.Resampling.LANCZOS)
+    mask = mask.filter(ImageFilter.GaussianBlur(0.6))
 
-    tile = body.convert("RGBA")
-    tile.putalpha(alpha_tile)
+    tile = src.convert("RGBA")
+    tile.putalpha(mask)
     layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     layer.paste(tile, (LEFT, LEFT), tile)
 
-    # standard macOS drop shadow from the feathered silhouette
+    # standard macOS drop shadow from the silhouette (no added border)
     a_full = Image.new("L", (SIZE, SIZE), 0)
-    a_full.paste(alpha_tile, (LEFT, LEFT))
+    a_full.paste(mask, (LEFT, LEFT))
     blur = a_full.filter(ImageFilter.GaussianBlur(16))
     shadow_alpha = ImageChops.offset(blur, 0, 10).point(lambda v: int(v * 80 / 255))
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))

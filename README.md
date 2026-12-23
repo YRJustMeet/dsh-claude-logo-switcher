@@ -13,7 +13,7 @@
 ## 功能
 
 - 在 **设置 → DSH ↔ Claude Logo** 中一键切换；
-- 打开：使用深色底官方 Claude Dock 截图里的**图标本体**（206×206；原生橙底、白色星芒、真实 macOS squircle 曲率与极细边缘高光）；不从人工圆角拟合，不重绘，仅套 macOS 标准图标网格与柔和阴影；
+- 打开：使用 claude.com 官网的 Claude App 图标（`/apple-touch-icon.png`：橙底 + 奶油白星芒），以从 macOS Dock 实测拟合的超椭圆轮廓（n=4.5）+ 4× 超采样蒙版重建，配 macOS 标准网格与柔和阴影；
 - 关闭：恢复 DSH 应用自带图标；
 - 选择保存到当前 DSH profile，下次启动继续生效；
 - 切换时自动刷新 Dock，不需要重启 DSH；
@@ -45,7 +45,7 @@ Host 插件把一个 volatile 布尔字段 `claudeIcon` 写进当前 profile 的
 
 - 不修改应用主程序、不注入代码、不联网、不读取其他文件；
 - 使用 macOS 的应用自定义图标机制，所以 DSH 升级或重装后可能被重置，重新打开设置即可再次应用；
-- 图标资源都在 `assets/`：Claude 图标本体来自官方安装器截图的裁剪（`claude-official-installer.png`），由 `scripts/build_claude_icon.py` 套上 macOS 网格和阴影；DSH 图标只在关闭开关时恢复。
+- 图标资源都在 `assets/`：`claude-official-touch-current.png` 是 claude.com 官网 App 图标，`claude-official-star-current.svg` 是官网星芒矢量；`scripts/build_claude_icon.py` 将其重采样到 812px 并用 4× 超采样超椭圆蒙版重建边缘；DSH 图标只在关闭开关时恢复。
 
 更多说明见 [docs/DETAIL.md](docs/DETAIL.md)。
 

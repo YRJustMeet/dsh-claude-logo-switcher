@@ -44,7 +44,17 @@ def build() -> Image.Image:
     # Use the brightest channel as a smooth alpha matte; the white star is therefore opaque.
     mx = a.max(axis=2)
     alpha = np.clip((mx - 26.0) / (170.0 - 26.0), 0.0, 1.0)
-    rgba = np.dstack([a.astype(np.uint8), (alpha * 255).astype(np.uint8)]).astype(np.uint8)
+
+    # The screenshot glass rim has 1-2 px of very pale antialias. Trim the outermost
+    # 2 source pixels of the alpha mask; the remaining top edge is a thin warm highlight,
+    # not a pale border. The mask is derived from the dark screenshot itself.
+    mask = alpha > 0.5
+    for _ in range(2):
+        eroded = np.zeros_like(mask)
+        eroded[1:-1, 1:-1] = (mask[1:-1, 1:-1] & mask[:-2, 1:-1] &
+                               mask[2:, 1:-1] & mask[1:-1, :-2] & mask[1:-1, 2:])
+        mask = eroded
+    rgba = np.dstack([a.astype(np.uint8), (mask.astype(np.uint8) * 255)]).astype(np.uint8)
     tile = Image.fromarray(rgba).resize((TILE, TILE), Image.Resampling.LANCZOS)
 
     layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))

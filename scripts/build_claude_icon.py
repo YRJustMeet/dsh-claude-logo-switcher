@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Build the Claude icon for dsh-claude-logo-switcher from the official installer screenshot.
+"""Build the Claude icon for dsh-claude-logo-switcher from the official dark-background Dock screenshot.
 
-The icon body is NOT redrawn: it is the actual Claude icon cropped from the official
-macOS installer screenshot (assets/claude-official-installer.png), preserving the
-native orange, white star, and its very fine Liquid Glass rim highlight.
+v1.3.0 source: assets/claude-official-dark-dock.png (a 568x586 macOS Dock screenshot
+with the real rendered Claude icon). On the dark backdrop the antialias is easy to
+separate, so we take the icon body from that screenshot as-is (orange gradient,
+white starburst, fine Liquid Glass rim) instead of re-drawing or fitting an arbitrary
+rounded rectangle.
 
-The crop is the exact chromatic icon bounds in the screenshot (chroma > 20):
-(222, 251) to (450, 478), i.e. 228 x 227 px. It is scaled into the clean 812px
-macOS rounded-square silhouette from the 1.0 official-touch preview. We do NOT
-derive the alpha from the screenshot pixels (that gave a fuzzy/chroma fringe),
-and we do NOT use a mask larger than the screenshot icon (that gave a white
-outline). The result keeps the fine rim bright but has no white outside border.
+In the screenshot the orange bounds are (194,332)-(399,537), 206x206 px. The crop below
+includes 1px of antialias margin on each side (208x208). The alpha is derived from the
+brightest channel against the near-black dock background; interior pixels (including
+the white star) stay fully opaque, leaving the real macOS squircle curve intact.
+Only the standard macOS icon-grid shadow is added.
 
 Outputs:
   assets/claude-preview.png  (1024 RGBA)
@@ -23,46 +24,35 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 BASE = Path(__file__).resolve().parent.parent
 ASSETS = BASE / "assets"
 SIZE = 1024
 TILE = 812
 LEFT = (SIZE - TILE) // 2
-RADIUS = 207  # measured from screenshot: ~58px corner at 228px width -> 207px at 812px
-# exact icon bounds in the 1176x690 installer screenshot (chroma > 20 includes the tiny rim highlight)
-CROP = (222, 251, 450, 478)
-
-
-def _clean_tile_mask() -> Image.Image:
-    """812px antialias-clean rounded-square silhouette matching the measured screenshot corners.
-
-    The screenshot corner is ~58px at 228px width; scaled to the 812px tile that is
-    ~207px.  Using this measured radius (instead of an arbitrary 178px/inset mask)
-    removes the pale background wedge that previously showed at all four corners.
-    """
-    ss = 4
-    m = Image.new("L", (TILE * ss, TILE * ss), 0)
-    ImageDraw.Draw(m).rounded_rectangle(
-        (0, 0, TILE * ss - 1, TILE * ss - 1), radius=RADIUS * ss, fill=255,
-    )
-    return m.resize((TILE, TILE), Image.Resampling.LANCZOS)
+# 208x208 crop with 1px antialias margin; orange icon bbox is (194,332)-(399,537)
+CROP = (193, 331, 401, 539)
 
 
 def build() -> Image.Image:
-    screenshot = Image.open(ASSETS / "claude-official-installer.png").convert("RGB")
-    body = screenshot.crop(CROP).resize((TILE, TILE), Image.Resampling.LANCZOS)
-    mask = _clean_tile_mask()
-    tile = body.convert("RGBA")
-    tile.putalpha(mask)
+    screenshot = Image.open(ASSETS / "claude-official-dark-dock.png").convert("RGB")
+    sub = screenshot.crop(CROP)
+    a = np.asarray(sub).astype(np.float32)
+
+    # Dock background is near black (brightest channel ~20); orange/white is 230-255.
+    # Use the brightest channel as a smooth alpha matte; the white star is therefore opaque.
+    mx = a.max(axis=2)
+    alpha = np.clip((mx - 26.0) / (170.0 - 26.0), 0.0, 1.0)
+    rgba = np.dstack([a.astype(np.uint8), (alpha * 255).astype(np.uint8)]).astype(np.uint8)
+    tile = Image.fromarray(rgba).resize((TILE, TILE), Image.Resampling.LANCZOS)
 
     layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     layer.paste(tile, (LEFT, LEFT), tile)
 
-    # standard macOS drop shadow from the clean tile silhouette
+    # standard macOS drop shadow from the real screenshot-derived silhouette
     a_full = Image.new("L", (SIZE, SIZE), 0)
-    a_full.paste(mask, (LEFT, LEFT))
+    a_full.paste(tile.getchannel("A"), (LEFT, LEFT))
     blur = a_full.filter(ImageFilter.GaussianBlur(16))
     shadow_alpha = ImageChops.offset(blur, 0, 10).point(lambda v: int(v * 80 / 255))
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))

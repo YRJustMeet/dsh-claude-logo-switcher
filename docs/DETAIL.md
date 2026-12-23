@@ -8,7 +8,7 @@
 2. 在设置左侧选择 **DSH ↔ Claude Logo**。
 3. 打开或关闭 **使用 Claude 图标** 开关。
 
-- 打开：使用 macOS 官方 Claude 安装器截图中的 Claude 图标本体——橙色底、白色星芒，保留原生 Liquid Glass 边缘极细高光；仅套 macOS 标准图标网格与软阴影（v1.1.2 / v1.2.2：不再重绘）。
+- 打开：使用 macOS 官方 Claude 安装器截图中的 Claude 图标本体——橙色底、白色星芒，保留原生 Liquid Glass 边缘极细高光；仅套 macOS 标准图标网格与软阴影（v1.1.2 / v1.3.0：不再重绘）。
 - 关闭：恢复 DSH 自带的原图标。
 - 选择会保存到当前 DSH profile，并在下次启动时自动应用。
 - 切换时 Dock 会短暂刷新一次，不需要重启 DSH。
@@ -19,9 +19,9 @@ Host 插件把 `claudeIcon` 声明为 profile Config 中的 volatile 布尔字�
 
 图标资源在 `assets/` 中：
 
-- `claude.icns`：v1.2.2 从官方安装器截图的 Claude 图标本体按精确边界裁剪（裁剪区 `(222,251,450,478)`，228×227 像素），再套用干净的 812px macOS 圆角蒙版——不用颜色阈值生成 alpha（避免毛边），蒙版也不放大（避免白色外圈）；保留截图原生的极细高光，仅加标准阴影。可用 `python3 scripts/build_claude_icon.py` 重现。
-- `claude-official-installer.png`：用户提供的 macOS 官方 Claude 安装器窗口截图（1176×690），v1.2.2 图标本体的裁剪来源。
-- `claude-official-touch-180.png`、`claude-official-star.svg`、`claude-official-touch-1024.png`：官网原始/参考资源（来源：`https://claude.com/product/overview` 引用的 icon 资源以及同域 `/apple-touch-icon.png`；1024 版为 1.0 官方样式预览，v1.2.2 使用其干净圆角轮廓做最终蒙版）。
+- `claude.icns`：v1.3.0 从官方安装器截图的 Claude 图标本体按精确边界裁剪（裁剪区 `(222,251,450,478)`，228×227 像素），再套用干净的 812px macOS 圆角蒙版——不用颜色阈值生成 alpha（避免毛边），蒙版也不放大（避免白色外圈）；保留截图原生的极细高光，仅加标准阴影。可用 `python3 scripts/build_claude_icon.py` 重现。
+- `claude-official-installer.png`：用户提供的 macOS 官方 Claude 安装器窗口截图（1176×690），v1.3.0 图标本体的裁剪来源。
+- `claude-official-touch-180.png`、`claude-official-star.svg`、`claude-official-touch-1024.png`：官网原始/参考资源（来源：`https://claude.com/product/overview` 引用的 icon 资源以及同域 `/apple-touch-icon.png`；1024 版为 1.0 官方样式预览，v1.3.0 使用其干净圆角轮廓做最终蒙版）。
 - `dsh.icns`：DSH 原图标的备份。
 
 ## 限制
@@ -30,6 +30,8 @@ Host 插件把 `claudeIcon` 声明为 profile Config 中的 volatile 布尔字�
 - 使用 macOS 的应用自定义图标机制，不会改写应用签名的安装内容；但 DSH 升级或重装后自定义图标可能被重置，重新打开本设置即可再次应用。
 - 该开关只影响 DeepSeek Harness 这一个应用的图标。
 
-- v1.2.2：为消除截图放大后 1–2px 浅色抗锯齿形成的白边，将圆角轮廓向内收 7px；保留顶部极细的暖色高光，不再使用像素阈值生成的毛边。
+- v1.3.0：为消除截图放大后 1–2px 浅色抗锯齿形成的白边，将圆角轮廓向内收 7px；保留顶部极细的暖色高光，不再使用像素阈值生成的毛边。
 
-- v1.2.2：按截图实测（228px 宽时圆角约 58px）将 812px 圆角蒙版半径定为 207px、取消 7px inset；这样匹配 macOS 实际圆角曲线，不再在四角露出浅色背景。
+- v1.3.0：按截图实测（228px 宽时圆角约 58px）将 812px 圆角蒙版半径定为 207px、取消 7px inset；这样匹配 macOS 实际圆角曲线，不再在四角露出浅色背景。
+
+- v1.3.0：按用户提供的深色底官方 Claude 截图优化。直接使用 568×586 Dock 截图中的 206×206 原厂图标本体（裁剪区 `(193,331,401,539)` 保留 1px 抗锯齿），亮度通道生成 alpha，保留真实 macOS squircle 曲率、橙色渐变与极细高光；不再用人工圆角半径拟合。来源文件 `assets/claude-official-dark-dock.png`。

@@ -13,7 +13,7 @@
 ## 功能
 
 - 在 **设置 → DSH ↔ Claude Logo** 中一键切换；
-- 打开：Claude 官方星芒 + 渐变橙底，适配 macOS 26/27 的 **Liquid Glass** 收尾（顶部玻璃高光、内缘反光、柔影与细颗粒，白色星芒带轻浮雕）；
+- 打开：使用 macOS 官方 Claude 安装器截图里的**图标本体**（原生橙底、白色星芒与顶端极细的 Liquid Glass 边缘高光），不再重绘；仅套 macOS 标准图标网格与柔和阴影；
 - 关闭：恢复 DSH 应用自带图标；
 - 选择保存到当前 DSH profile，下次启动继续生效；
 - 切换时自动刷新 Dock，不需要重启 DSH；
@@ -45,7 +45,7 @@ Host 插件把一个 volatile 布尔字段 `claudeIcon` 写进当前 profile 的
 
 - 不修改应用主程序、不注入代码、不联网、不读取其他文件；
 - 使用 macOS 的应用自定义图标机制，所以 DSH 升级或重装后可能被重置，重新打开设置即可再次应用；
-- 图标资源都在 `assets/`：Claude 星芒取自 claude.com 官方 `/apple-touch-icon.png` 与 `/icon.svg`，Liquid Glass 表面由 `scripts/build_claude_icon.py` 重绘；DSH 图标只在关闭开关时恢复。
+- 图标资源都在 `assets/`：Claude 图标本体来自官方安装器截图的裁剪（`claude-official-installer.png`），由 `scripts/build_claude_icon.py` 套上 macOS 网格和阴影；DSH 图标只在关闭开关时恢复。
 
 更多说明见 [docs/DETAIL.md](docs/DETAIL.md)。
 
@@ -71,7 +71,7 @@ A small macOS DeepSeek Harness settings plugin that switches the Dock icon betwe
 - Open Settings → **DSH ↔ Claude Logo**, then toggle **Use the Claude logo**.
 - The choice is stored in the current DSH profile and applied again on the next launch.
 - Works only on macOS. It does not modify the app's main code, make network requests, or read unrelated files.
-- The Claude option uses the official Claude starburst on a gradient orange tile with a macOS 26/27 Liquid Glass finish (glass sheen, specular rim, soft grain, floating white star).
+- The Claude option uses the icon itself cropped from the official macOS Claude installer screenshot (native orange tile, white starburst, and its very fine Liquid Glass edge highlight), placed on the standard macOS icon grid with a soft shadow.
 - Uses macOS's custom app-icon mechanism; a DSH upgrade or reinstall may reset the icon — reopen the setting to apply it again.
 
 ```sh

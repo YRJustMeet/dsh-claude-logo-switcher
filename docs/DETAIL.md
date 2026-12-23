@@ -8,7 +8,7 @@
 2. 在设置左侧选择 **DSH ↔ Claude Logo**。
 3. 打开或关闭 **使用 Claude 图标** 开关。
 
-- 打开：使用 Claude 的橙色星芒图标（按 macOS 标准图标网格重绘，带标准留白与阴影）；v1.1 加入 macOS 26/27 Liquid Glass 风格：橙红渐变底、左上玻璃高光、内缘反光、细颗粒与白色星芒的轻浮雕/柔影。
+- 打开：使用 macOS 官方 Claude 安装器截图中的 Claude 图标本体——橙色底、白色星芒，保留原生 Liquid Glass 边缘极细高光；仅套 macOS 标准图标网格与软阴影（v1.1.1，不再重绘）。
 - 关闭：恢复 DSH 自带的原图标。
 - 选择会保存到当前 DSH profile，并在下次启动时自动应用。
 - 切换时 Dock 会短暂刷新一次，不需要重启 DSH。
@@ -19,8 +19,9 @@ Host 插件把 `claudeIcon` 声明为 profile Config 中的 volatile 布尔字�
 
 图标资源在 `assets/` 中：
 
-- `claude.icns`：按 claude.com 官网样式重绘的 Claude 图标，v1.1 为 Liquid Glass 版——渐变橙底（参考官方安装器截图）、白色官方星芒；叠加顶部玻璃高光、内缘反光、细颗粒与星芒柔影，置于 macOS 标准 812px 图标网格内，带透明留白与标准阴影。可用 `python3 scripts/build_claude_icon.py` 重现。
-- `claude-official-touch-180.png`、`claude-official-star.svg`、`claude-official-touch-1024.png`：官网原始/参考资源（来源：`https://claude.com/product/overview` 引用的 icon 资源以及同域 `/apple-touch-icon.png`；1024 版为 1.0 的官方样式预览，供构建脚本提取星芒蒙版）。
+- `claude.icns`：v1.1.1 从官方安装器截图的 Claude 图标本体（裁剪区 `(221,250,451,480)`，230×230 像素，保留边缘高光）放大到 812px macOS 标准图标网格，作为内置图标；外圈仅加透明留白与标准阴影，不重绘。可用 `python3 scripts/build_claude_icon.py` 重现。
+- `claude-official-installer.png`：用户提供的 macOS 官方 Claude 安装器窗口截图（1176×690），v1.1.1 图标本体的裁剪来源。
+- `claude-official-touch-180.png`、`claude-official-star.svg`、`claude-official-touch-1024.png`：官网原始/参考资源（来源：`https://claude.com/product/overview` 引用的 icon 资源以及同域 `/apple-touch-icon.png`；1024 版为 1.0 官方样式预览，v1.1.1 构建脚本仅借用它的干净圆角轮廓做 alpha 蒙版）。
 - `dsh.icns`：DSH 原图标的备份。
 
 ## 限制

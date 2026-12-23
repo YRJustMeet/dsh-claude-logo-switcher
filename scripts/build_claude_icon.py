@@ -45,24 +45,32 @@ def build() -> Image.Image:
     mx = a.max(axis=2)
     alpha = np.clip((mx - 26.0) / (170.0 - 26.0), 0.0, 1.0)
 
-    # The screenshot glass rim has 1-2 px of very pale antialias. Trim the outermost
-    # 2 source pixels of the alpha mask; the remaining top edge is a thin warm highlight,
-    # not a pale border. The mask is derived from the dark screenshot itself.
+    # The screenshot has 1-2 px of pale glass rim. Trim 2 source pixels from the mask,
+    # then crop to the resulting bounding box and scale BACK up to fill the standard
+    # 812px tile: no smaller-looking logo, and the pale outer fringe is gone.
     mask = alpha > 0.5
     for _ in range(2):
         eroded = np.zeros_like(mask)
         eroded[1:-1, 1:-1] = (mask[1:-1, 1:-1] & mask[:-2, 1:-1] &
                                mask[2:, 1:-1] & mask[1:-1, :-2] & mask[1:-1, 2:])
         mask = eroded
-    rgba = np.dstack([a.astype(np.uint8), (mask.astype(np.uint8) * 255)]).astype(np.uint8)
-    tile = Image.fromarray(rgba).resize((TILE, TILE), Image.Resampling.LANCZOS)
+    ys, xs = np.where(mask)
+    box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
 
+    # Restore full 812px tile scale from the trimmed bbox (fixes the "logo is slightly smaller" issue).
+    body = sub.crop(box).resize((TILE, TILE), Image.Resampling.LANCZOS)
+    alpha_tile = Image.fromarray(np.uint8(mask) * 255).crop(box).resize((TILE, TILE), Image.Resampling.LANCZOS)
+    # 1.2px feather at 1024: hides staircase jaggies and brings back the fine edge glow.
+    alpha_tile = alpha_tile.filter(ImageFilter.GaussianBlur(1.2))
+
+    tile = body.convert("RGBA")
+    tile.putalpha(alpha_tile)
     layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     layer.paste(tile, (LEFT, LEFT), tile)
 
-    # standard macOS drop shadow from the real screenshot-derived silhouette
+    # standard macOS drop shadow from the feathered silhouette
     a_full = Image.new("L", (SIZE, SIZE), 0)
-    a_full.paste(tile.getchannel("A"), (LEFT, LEFT))
+    a_full.paste(alpha_tile, (LEFT, LEFT))
     blur = a_full.filter(ImageFilter.GaussianBlur(16))
     shadow_alpha = ImageChops.offset(blur, 0, 10).point(lambda v: int(v * 80 / 255))
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))

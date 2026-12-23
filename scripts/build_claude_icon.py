@@ -23,26 +23,32 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 BASE = Path(__file__).resolve().parent.parent
 ASSETS = BASE / "assets"
 SIZE = 1024
 TILE = 812
 LEFT = (SIZE - TILE) // 2
+INSET = 7
 # exact icon bounds in the 1176x690 installer screenshot (chroma > 20 includes the tiny rim highlight)
 CROP = (222, 251, 450, 478)
 
 
 def _clean_tile_mask() -> Image.Image:
-    """812px, antialias-clean rounded-square silhouette from the official 1.0 preview."""
-    ref = Image.open(ASSETS / "claude-official-touch-1024.png").convert("RGBA")
-    alpha = np.asarray(ref.getchannel("A"))
-    mask = Image.fromarray(np.uint8((alpha > 200) * 255))
-    bbox = mask.getbbox()
-    if bbox is None or bbox[2] - bbox[0] != TILE or bbox[3] - bbox[1] != TILE:
-        raise SystemExit(f"unexpected reference silhouette bbox: {bbox}")
-    return mask.crop(bbox)
+    """812px antialias-clean rounded-square silhouette, inset 7px to drop the pale screenshot fringe.
+
+    The screenshot's 1-2px anti-aliased rim is visible as a white border after 3.5x
+    upscaling. Insetting the clean rounded mask 7px removes that border while leaving
+    a thin, warm peach highlight along the top edge (no chroma-threshold fuzz).
+    """
+    ss = 2
+    m = Image.new("L", (TILE * ss, TILE * ss), 0)
+    ImageDraw.Draw(m).rounded_rectangle(
+        (INSET * ss, INSET * ss, (TILE - INSET) * ss - 1, (TILE - INSET) * ss - 1),
+        radius=(185 - INSET) * ss, fill=255,
+    )
+    return m.resize((TILE, TILE), Image.Resampling.LANCZOS)
 
 
 def build() -> Image.Image:

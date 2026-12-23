@@ -30,23 +30,22 @@ ASSETS = BASE / "assets"
 SIZE = 1024
 TILE = 812
 LEFT = (SIZE - TILE) // 2
-INSET = 7
+RADIUS = 207  # measured from screenshot: ~58px corner at 228px width -> 207px at 812px
 # exact icon bounds in the 1176x690 installer screenshot (chroma > 20 includes the tiny rim highlight)
 CROP = (222, 251, 450, 478)
 
 
 def _clean_tile_mask() -> Image.Image:
-    """812px antialias-clean rounded-square silhouette, inset 7px to drop the pale screenshot fringe.
+    """812px antialias-clean rounded-square silhouette matching the measured screenshot corners.
 
-    The screenshot's 1-2px anti-aliased rim is visible as a white border after 3.5x
-    upscaling. Insetting the clean rounded mask 7px removes that border while leaving
-    a thin, warm peach highlight along the top edge (no chroma-threshold fuzz).
+    The screenshot corner is ~58px at 228px width; scaled to the 812px tile that is
+    ~207px.  Using this measured radius (instead of an arbitrary 178px/inset mask)
+    removes the pale background wedge that previously showed at all four corners.
     """
-    ss = 2
+    ss = 4
     m = Image.new("L", (TILE * ss, TILE * ss), 0)
     ImageDraw.Draw(m).rounded_rectangle(
-        (INSET * ss, INSET * ss, (TILE - INSET) * ss - 1, (TILE - INSET) * ss - 1),
-        radius=(185 - INSET) * ss, fill=255,
+        (0, 0, TILE * ss - 1, TILE * ss - 1), radius=RADIUS * ss, fill=255,
     )
     return m.resize((TILE, TILE), Image.Resampling.LANCZOS)
 

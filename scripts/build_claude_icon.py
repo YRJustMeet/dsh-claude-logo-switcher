@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Build the Claude icon for dsh-claude-logo-switcher from the official installer screenshot.
 
-The icon body is NOT redrawn. We crop the actual Claude icon from the official
-macOS installer screenshot (assets/claude-official-installer.png) and keep its
-native orange, white star, and very fine Liquid Glass rim highlight.
+The icon body is NOT redrawn: it is the actual Claude icon cropped from the official
+macOS installer screenshot (assets/claude-official-installer.png), preserving the
+native orange, white star, and its very fine Liquid Glass rim highlight.
 
-The screenshot background is cream. A hard silhouette would therefore leave a
-cream/white fringe around the icon. Here the alpha is derived from the shot:
- - the solid interior (including the white star) is fully opaque,
- - only the outermost 1px rim gets a soft alpha transition from the screenshot
-   chroma, so there is no white border outside the logo,
- - only the standard macOS icon grid + soft shadow are added.
+The crop is the exact chromatic icon bounds in the screenshot (chroma > 20):
+(222, 251) to (450, 478), i.e. 228 x 227 px. It is scaled into the clean 812px
+macOS rounded-square silhouette from the 1.0 official-touch preview. We do NOT
+derive the alpha from the screenshot pixels (that gave a fuzzy/chroma fringe),
+and we do NOT use a mask larger than the screenshot icon (that gave a white
+outline). The result keeps the fine rim bright but has no white outside border.
 
 Outputs:
   assets/claude-preview.png  (1024 RGBA)
@@ -30,71 +30,34 @@ ASSETS = BASE / "assets"
 SIZE = 1024
 TILE = 812
 LEFT = (SIZE - TILE) // 2
-# Tight square around the icon in the 1176x690 installer screenshot (includes the fine rim).
-CROP = (221, 250, 451, 480)
+# exact icon bounds in the 1176x690 installer screenshot (chroma > 20 includes the tiny rim highlight)
+CROP = (222, 251, 450, 478)
 
 
-def _flood_outside(barrier: np.ndarray) -> np.ndarray:
-    """Boolean outside-mask for a 2D barrier array; sets border-connected empty pixels."""
-    h, w = barrier.shape
-    outside = np.zeros((h, w), dtype=bool)
-    stack = []
-
-    def push(y: int, x: int) -> None:
-        if not barrier[y, x] and not outside[y, x]:
-            outside[y, x] = True
-            stack.append((y, x))
-
-    for x in range(w):
-        push(0, x)
-        push(h - 1, x)
-    for y in range(h):
-        push(y, 0)
-        push(y, w - 1)
-    while stack:
-        y, x = stack.pop()
-        if y > 0:
-            push(y - 1, x)
-        if y + 1 < h:
-            push(y + 1, x)
-        if x > 0:
-            push(y, x - 1)
-        if x + 1 < w:
-            push(y, x + 1)
-    return outside
-
-
-def _screenshot_alpha(icon: Image.Image) -> Image.Image:
-    """Soft alpha from the screenshot: solid interior, soft 1px rim, no cream halo."""
-    a = np.asarray(icon).astype(np.float32)
-    chroma = a.max(axis=2) - a.min(axis=2)
-
-    # the screenshot's cream background has chroma <= 12; orange/white interior is above 20
-    barrier = chroma > 20
-    inside = ~_flood_outside(barrier)          # includes the white star, keeps holes filled
-    core_img = Image.fromarray((inside * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))
-    core = np.asarray(core_img) > 0             # interior is fully opaque
-
-    # The thin glass highlight is the 1px rim outside the core; fade it via chroma
-    # instead of making it a solid white border.
-    soft = np.clip((chroma - 18.0) / 45.0, 0.0, 1.0)
-    alpha = np.where(core, 1.0, soft) * inside
-    return Image.fromarray(np.uint8(np.clip(alpha, 0.0, 1.0) * 255.0))
+def _clean_tile_mask() -> Image.Image:
+    """812px, antialias-clean rounded-square silhouette from the official 1.0 preview."""
+    ref = Image.open(ASSETS / "claude-official-touch-1024.png").convert("RGBA")
+    alpha = np.asarray(ref.getchannel("A"))
+    mask = Image.fromarray(np.uint8((alpha > 200) * 255))
+    bbox = mask.getbbox()
+    if bbox is None or bbox[2] - bbox[0] != TILE or bbox[3] - bbox[1] != TILE:
+        raise SystemExit(f"unexpected reference silhouette bbox: {bbox}")
+    return mask.crop(bbox)
 
 
 def build() -> Image.Image:
     screenshot = Image.open(ASSETS / "claude-official-installer.png").convert("RGB")
-    src = screenshot.crop(CROP)                   # 230 x 230 px, includes the fine rim
-    alpha = _screenshot_alpha(src)
-    rgba = np.dstack([np.asarray(src), np.asarray(alpha)])
-    tile = Image.fromarray(rgba).resize((TILE, TILE), Image.Resampling.LANCZOS)
+    body = screenshot.crop(CROP).resize((TILE, TILE), Image.Resampling.LANCZOS)
+    mask = _clean_tile_mask()
+    tile = body.convert("RGBA")
+    tile.putalpha(mask)
 
     layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     layer.paste(tile, (LEFT, LEFT), tile)
 
-    # standard macOS drop shadow from the tile alpha
+    # standard macOS drop shadow from the clean tile silhouette
     a_full = Image.new("L", (SIZE, SIZE), 0)
-    a_full.paste(tile.getchannel("A"), (LEFT, LEFT))
+    a_full.paste(mask, (LEFT, LEFT))
     blur = a_full.filter(ImageFilter.GaussianBlur(16))
     shadow_alpha = ImageChops.offset(blur, 0, 10).point(lambda v: int(v * 80 / 255))
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))

@@ -1,0 +1,50 @@
+{
+  "name": "dsh-claude-logo-switcher",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Switch the macOS Dock icon between the official DSH logo and the Claude logo from Settings.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "assets",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "macos",
+    "dock",
+    "icon",
+    "claude"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YRJustMeet/dsh-claude-logo-switcher.git"
+  },
+  "homepage": "https://github.com/YRJustMeet/dsh-claude-logo-switcher#readme",
+  "bugs": {
+    "url": "https://github.com/YRJustMeet/dsh-claude-logo-switcher/issues"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH ↔ Claude logo switcher",
+    "description": "Switch the macOS Dock icon between the official DSH and Claude logos from Settings.",
+    "detail": "docs/DETAIL.md"
+  }
+}

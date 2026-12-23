@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-claude-logo-switcher
+      name: dsh-claude-logo-switcher
+      config: {}

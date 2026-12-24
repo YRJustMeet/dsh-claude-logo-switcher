@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import fs from 'node:fs'
+import { CLAUDE_ICON_VARIANTS, detectMacOSVersion, selectClaudeIconVariant } from './macos.js'
 
 const execFileAsync = promisify(execFile)
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
@@ -26,8 +27,9 @@ function loadSchemastery() {
 }
 const z = loadSchemastery()
 
-/** The two complete .icns resources used by the two faces of the switch. */
-const CLAUDE_ICON = path.join(ROOT, 'assets', 'claude.icns')
+/** Complete .icns resources: version-matched Claude faces plus the DSH fallback. */
+const CLAUDE_LIQUID_GLASS_ICON = path.join(ROOT, 'assets', 'claude.icns')
+const CLAUDE_LEGACY_ICON = path.join(ROOT, 'assets', 'claude-legacy.icns')
 const DSH_ICON_FALLBACK = path.join(ROOT, 'assets', 'dsh.icns')
 
 /** Host Config: the switch in Settings is the UI for this one field. */
@@ -63,7 +65,14 @@ async function setDockIcon(claudeIcon) {
   const appPath = appBundlePath()
   if (!appPath) return { applied: false, reason: 'unsupported-platform' }
   const defaultIcon = path.join(appPath, 'Contents', 'Resources', 'icon.icns')
-  const iconPath = claudeIcon ? CLAUDE_ICON : (fs.existsSync(defaultIcon) ? defaultIcon : DSH_ICON_FALLBACK)
+  let iconPath = claudeIcon ? null : (fs.existsSync(defaultIcon) ? defaultIcon : DSH_ICON_FALLBACK)
+  let selection = null
+  if (claudeIcon) {
+    const os = await detectMacOSVersion()
+    const variant = selectClaudeIconVariant(os)
+    iconPath = variant === CLAUDE_ICON_VARIANTS.liquidGlass ? CLAUDE_LIQUID_GLASS_ICON : CLAUDE_LEGACY_ICON
+    selection = { variant, macOSVersion: os.version, detectedBy: os.source }
+  }
   if (!fs.existsSync(iconPath)) return { applied: false, reason: 'icon-not-found' }
   await execFileAsync('/usr/bin/osascript', ['-l', 'JavaScript', '-e', jxaForIcon(iconPath, appPath)], { timeout: 20000 })
   // A custom icon is read by Dock when it loads the application tile. Restarting
@@ -73,7 +82,7 @@ async function setDockIcon(claudeIcon) {
   } catch {
     // No Dock process (e.g. a remote session) is already a harmless outcome.
   }
-  return { applied: true }
+  return { applied: true, ...(selection ?? {}) }
 }
 
 export function apply(ctx, config) {
@@ -86,6 +95,16 @@ export function apply(ctx, config) {
         const result = await setDockIcon(claudeIcon)
         if (!result.applied) {
           ctx.logger?.warn?.('[dsh-claude-logo-switcher] icon not applied: %s', result.reason)
+        } else if (result.variant && result.macOSVersion === null) {
+          ctx.logger?.warn?.(
+            '[dsh-claude-logo-switcher] macOS version could not be detected; selected the %s Claude icon',
+            result.variant,
+          )
+        } else if (result.variant) {
+          ctx.logger?.info?.(
+            '[dsh-claude-logo-switcher] macOS %s (%s) → Claude %s icon',
+            result.macOSVersion, result.detectedBy, result.variant,
+          )
         }
       } catch (error) {
         ctx.logger?.warn?.('[dsh-claude-logo-switcher] failed to change Dock icon: %s', error instanceof Error ? error.message : String(error))

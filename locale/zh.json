@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DSH ↔ Claude Logo 切换",
-    "description": "在 DSH 与 Claude 的官方 Logo 之间一键切换 macOS 程序坞图标。",
+    "description": "按系统版本自适应 Claude 图标：macOS 15 及更早使用经典暖橙颗粒图标，macOS 26 及更新使用 Liquid Glass 液态玻璃图标。",
     "detail": "docs/DETAIL.md"
   }
 }

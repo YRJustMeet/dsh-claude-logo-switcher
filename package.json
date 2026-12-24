@@ -1,26 +1,33 @@
 {
   "name": "dsh-claude-logo-switcher",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "type": "module",
-  "description": "Switch the macOS Dock icon between the official DSH logo and the Claude logo from Settings.",
+  "description": "Version-aware Claude Dock icon for DSH: classic artwork on macOS 15 and earlier, Liquid Glass on macOS 26 and later.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
+    "./macos": "./macos.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
+    "macos.js",
     "client.js",
     "cordis.patch.yml",
     "assets",
     "locale/*.json",
     "docs",
     "scripts",
+    "tests",
     "icon.svg"
   ],
   "scripts": {
-    "build:icon": "python3 scripts/build_claude_icon.py"
+    "build:glass": "python3 scripts/build_claude_icon.py",
+    "build:legacy": "python3 scripts/build_legacy_icon.py",
+    "build:icons": "python3 scripts/build_claude_icon.py && python3 scripts/build_legacy_icon.py",
+    "test": "node --test tests/*.test.mjs",
+    "test:icons": "python3 tests/verify_icons.py"
   },
   "dsh": {
     "bundle": {
@@ -41,7 +48,9 @@
     "macos",
     "dock",
     "icon",
-    "claude"
+    "claude",
+    "liquid-glass",
+    "macos-version"
   ],
   "repository": {
     "type": "git",

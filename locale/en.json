@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DSH ↔ Claude logo switcher",
-    "description": "Switch the macOS Dock icon between the official DSH and Claude logos from Settings.",
+    "description": "Version-aware Claude Dock icon: classic grainy artwork on macOS 15 and earlier, Liquid Glass on macOS 26 and later.",
     "detail": "docs/DETAIL.md"
   }
 }

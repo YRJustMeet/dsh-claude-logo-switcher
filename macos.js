@@ -14,9 +14,13 @@ const execFileAsync = promisify(execFile)
 /** First marketing release that ships the Liquid Glass icon treatment. */
 export const LIQUID_GLASS_MIN_MAJOR = 26
 
+/** macOS 27 ships a refreshed Liquid Glass Claude icon. */
+export const MACOS_27_MIN_MAJOR = 27
+
 export const CLAUDE_ICON_VARIANTS = Object.freeze({
   legacy: 'legacy',
   liquidGlass: 'liquid-glass',
+  liquidGlass27: 'liquid-glass-27',
 })
 
 /** Parse `sw_vers`-style versions such as "15.7.1", "26.5.1" or "26". */
@@ -78,13 +82,15 @@ export async function detectMacOSVersion() {
 }
 
 /**
- * macOS 15 and earlier use the classic matte icon.  macOS 26 and later use the
- * Liquid Glass icon.  An undetectable version falls back to the legacy icon,
- * which is safe on every supported macOS release.
+ * macOS 15 and earlier use the classic matte icon. macOS 26 uses the first
+ * Liquid Glass icon and macOS 27+ uses the refreshed macOS 27 artwork.
+ * An undetectable version falls back to the legacy icon, which is safe on
+ * every supported macOS release.
  */
 export function selectClaudeIconVariant(detection) {
   const major = typeof detection === 'number' ? detection : detection?.major
-  return Number.isFinite(major) && major >= LIQUID_GLASS_MIN_MAJOR
-    ? CLAUDE_ICON_VARIANTS.liquidGlass
-    : CLAUDE_ICON_VARIANTS.legacy
+  if (!Number.isFinite(major)) return CLAUDE_ICON_VARIANTS.legacy
+  if (major >= MACOS_27_MIN_MAJOR) return CLAUDE_ICON_VARIANTS.liquidGlass27
+  if (major >= LIQUID_GLASS_MIN_MAJOR) return CLAUDE_ICON_VARIANTS.liquidGlass
+  return CLAUDE_ICON_VARIANTS.legacy
 }

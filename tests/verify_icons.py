@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline assertions for the two version-matched Claude icon resources."""
+"""Offline assertions for the three version-matched Claude icon resources."""
 from pathlib import Path
 import struct
 
@@ -27,12 +27,13 @@ def check_icns(path: Path) -> None:
 
 
 def main() -> None:
-    for name in ("claude.icns", "claude-legacy.icns", "dsh.icns"):
+    for name in ("claude.icns", "claude-legacy.icns", "claude-macos27.icns", "dsh.icns"):
         check_icns(ASSETS / name)
 
     glass = Image.open(ASSETS / "claude-preview.png").convert("RGBA")
     legacy = Image.open(ASSETS / "claude-legacy-preview.png").convert("RGBA")
-    for icon in (glass, legacy):
+    macos27 = Image.open(ASSETS / "claude-macos27-preview.png").convert("RGBA")
+    for icon in (glass, legacy, macos27):
         assert icon.size == (1024, 1024)
         assert min(icon.getpixel((512, 512))[:3]) >= 248  # cream-to-white starburst centre from the source pixels
         assert icon.getpixel((10, 10))[3] == 0  # transparent outside with soft shadow below
@@ -42,13 +43,15 @@ def main() -> None:
     glass_bbox, legacy_bbox = glass.getchannel("A").getbbox(), legacy.getchannel("A").getbbox()
     assert glass_bbox == (66, 76, 958, 968), glass_bbox
     assert legacy_bbox == (67, 77, 957, 967), legacy_bbox
+    assert macos27.getchannel("A").getbbox() == glass_bbox, macos27.getchannel("A").getbbox()
+    assert glass.tobytes() != macos27.tobytes()  # macOS 27 is distinct artwork from macOS 26
     # Liquid Glass has its bright peach rim; the classic icon is soft/matte instead.
     assert max(glass.getpixel((512, 108))[:3]) >= 245  # bright peach glass rim
     assert max(legacy.getpixel((512, 108))[:3]) < 240  # matte classic rim stays subdued
     # The classic large screenshot's grain/texture survives downsampling.
     patch = np.asarray(legacy.crop((170, 180, 230, 240)).convert("RGB"), dtype=np.float32)
     assert float(patch.std(axis=(0, 1)).mean()) > 0.25, patch.std(axis=(0, 1))
-    print("icons verified:", glass_bbox, legacy_bbox, "legacy patch σ", round(float(patch.std(axis=(0, 1)).mean()), 3))
+    print("icons verified:", glass_bbox, legacy_bbox, "macOS27", macos27.getchannel("A").getbbox(), "legacy patch σ", round(float(patch.std(axis=(0, 1)).mean()), 3))
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   CLAUDE_ICON_VARIANTS,
   LIQUID_GLASS_MIN_MAJOR,
+  MACOS_27_MIN_MAJOR,
   macOSMajorFromDarwin,
   parseMacOSVersion,
   selectClaudeIconVariant,
@@ -27,10 +28,17 @@ test('macOS 15 and earlier select the classic icon', () => {
   }
 })
 
-test('macOS 26 and newer select the Liquid Glass icon', () => {
+test('macOS 26 selects the Liquid Glass icon', () => {
   assert.equal(LIQUID_GLASS_MIN_MAJOR, 26)
-  for (const raw of ['26.0', '26.0.0', '26.5.1', '27.0', '30.2.1']) {
+  for (const raw of ['26.0', '26.0.0', '26.5.1']) {
     assert.equal(selectClaudeIconVariant(parseMacOSVersion(raw)), CLAUDE_ICON_VARIANTS.liquidGlass, raw)
+  }
+})
+
+test('macOS 27 and newer select the macOS 27 Liquid Glass icon', () => {
+  assert.equal(MACOS_27_MIN_MAJOR, 27)
+  for (const raw of ['27.0', '27.3.1', '28.0', '30.2.1']) {
+    assert.equal(selectClaudeIconVariant(parseMacOSVersion(raw)), CLAUDE_ICON_VARIANTS.liquidGlass27, raw)
   }
 })
 

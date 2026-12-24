@@ -69,3 +69,5 @@ python3 scripts/build_legacy_icon.py
 - v2.0.0：官网 apple-touch 图加拟合超椭圆蒙版版本。
 - v2.1.0：按 macOS 26 截图改为原生 824px 像素直取 + 亚像素 alpha 抠图，保留液态玻璃细节。
 - v2.2.0：按运行中的 macOS 版本自动选择图标；新增用户提供的经典颗粒版大图、独立的经典版 `.icns`、版本检测模块/回退链/测试与自适应设置文案。macOS 26.5.1 实机继续使用 Mango Glass；≤15 的规则由单元测试覆盖。
+
+- v2.3.0：新增 macOS 27+ 独立图标 `assets/claude-macos27.icns`（自用户提供的 958×956 macOS 27 原厂截图提取 824×824 图标，1:1 放入 1024px 网格）；选择逻辑：≤15 legacy，26 liquid-glass，≥27 liquid-glass-27，未知回退 legacy。

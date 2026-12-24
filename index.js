@@ -30,6 +30,7 @@ const z = loadSchemastery()
 /** Complete .icns resources: version-matched Claude faces plus the DSH fallback. */
 const CLAUDE_LIQUID_GLASS_ICON = path.join(ROOT, 'assets', 'claude.icns')
 const CLAUDE_LEGACY_ICON = path.join(ROOT, 'assets', 'claude-legacy.icns')
+const CLAUDE_MACOS27_ICON = path.join(ROOT, 'assets', 'claude-macos27.icns')
 const DSH_ICON_FALLBACK = path.join(ROOT, 'assets', 'dsh.icns')
 
 /** Host Config: the switch in Settings is the UI for this one field. */
@@ -70,7 +71,9 @@ async function setDockIcon(claudeIcon) {
   if (claudeIcon) {
     const os = await detectMacOSVersion()
     const variant = selectClaudeIconVariant(os)
-    iconPath = variant === CLAUDE_ICON_VARIANTS.liquidGlass ? CLAUDE_LIQUID_GLASS_ICON : CLAUDE_LEGACY_ICON
+    iconPath = variant === CLAUDE_ICON_VARIANTS.liquidGlass ? CLAUDE_LIQUID_GLASS_ICON
+      : variant === CLAUDE_ICON_VARIANTS.liquidGlass27 ? CLAUDE_MACOS27_ICON
+      : CLAUDE_LEGACY_ICON
     selection = { variant, macOSVersion: os.version, detectedBy: os.source }
   }
   if (!fs.existsSync(iconPath)) return { applied: false, reason: 'icon-not-found' }
